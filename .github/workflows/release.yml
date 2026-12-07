@@ -1,0 +1,86 @@
+name: Release
+
+# Push a tag such as v0.2.0 to publish a GitHub Release:
+#   git tag v0.2.0 && git push origin v0.2.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write        # create the release
+  id-token: write        # build provenance attestation
+  attestations: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-22.04, windows-latest]   # 22.04: runs on older glibc too
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      # builds, runs the program on the demo capture, verifies the evidence
+      # manifest, then creates the archive in dist/
+      - run: python packaging/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Source bundle, checksums and release notes
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir out
+          cp artifacts/* out/
+          git archive --format=zip --prefix="Network-Call-${VERSION}/" \
+            -o "out/Network-Call-${VERSION}-source.zip" HEAD
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          {
+            echo "## Network-Call ${VERSION}"
+            echo
+            echo "| Platform | File |"
+            echo "|---|---|"
+            echo "| Windows 10/11 (x64) | \`network-call-windows-x64.zip\` |"
+            echo "| Linux / Kali (x64) | \`network-call-linux-x64.tar.gz\` |"
+            echo "| Any (needs Python 3.9+) | \`Network-Call-${VERSION}-source.zip\` |"
+            echo
+            echo "Check a download: \`sha256sum -c SHA256SUMS.txt\`"
+            echo "(Windows: \`Get-FileHash <file>\`). Files are built by GitHub Actions"
+            echo "from this tag and carry a build-provenance attestation."
+            echo
+            awk -v v="${VERSION}" '$0 ~ "^## "v {f=1; next} /^## /{f=0} f' CHANGELOG.md
+          } > notes.md
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "out/*"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          body_path: notes.md

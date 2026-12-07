@@ -74,22 +74,35 @@ class CaptureStream:
 
         from scapy.utils import PcapReader
 
+        # We open the file ourselves so it is always closed. If scapy
+        # rejects a damaged file while opening it, it leaves its own handle
+        # open, and on Windows that locks the file.
         try:
-            reader = PcapReader(self.path)
-        except Exception as e:  # noqa: BLE001 - scapy raises many types
+            handle = open(self.path, "rb")
+        except OSError as e:
             self.error = f"{type(e).__name__}: {e}"
             return
 
         try:
-            for packet in reader:
-                self.packets_read += 1
-                yield packet
+            try:
+                reader = PcapReader(handle)
+            except Exception as e:  # noqa: BLE001 - scapy raises many types
+                self.error = f"{type(e).__name__}: {e}"
+                return
 
-        except Exception as e:  # noqa: BLE001 - truncated / damaged file
-            self.error = f"{type(e).__name__}: {e}"
+            try:
+                for packet in reader:
+                    self.packets_read += 1
+                    yield packet
+
+            except Exception as e:  # noqa: BLE001 - truncated / damaged file
+                self.error = f"{type(e).__name__}: {e}"
+
+            finally:
+                reader.close()
 
         finally:
-            reader.close()
+            handle.close()
 
 
 def read_capture():

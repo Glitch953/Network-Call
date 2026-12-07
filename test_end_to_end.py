@@ -271,7 +271,9 @@ def test_pcapng_is_supported():
 
 
 def test_ipv6_traffic_is_counted():
-    p = stamp(Ether() / IPv6(src="fd00::5", dst="fd00::9") /
+    # explicit MACs: on Windows scapy cannot look up a source MAC for IPv6
+    p = stamp(Ether(src="02:00:00:00:00:05", dst="02:00:00:00:00:09") /
+              IPv6(src="fd00::5", dst="fd00::9") /
               TCP(sport=51000, dport=80, flags="S"), T0)
     with tempfile.TemporaryDirectory() as d:
         results, _, _ = analyze(write([p], "v6.pcap", d))

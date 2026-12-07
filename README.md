@@ -56,7 +56,7 @@ only, without root.)
 **Windows (PowerShell)**
 
 ```powershell
-git clone https://github.com/Glitch953/Network-Call-Network-Traffic-Analyzer.git
+git clone https://github.com/Glitch953/Network-Call.git
 cd Network-Call-Network-Traffic-Analyzer
 py -m venv .venv
 .venv\Scripts\Activate.ps1

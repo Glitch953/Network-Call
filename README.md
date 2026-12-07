@@ -1,4 +1,11 @@
-<p align="center"><img src="assets/banner.png" alt="Network-Call" width="640"></p>
+<p align="center"><img src="assets/banner.png" alt="Network-Call" width="720"></p>
+
+<p align="center">
+<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+<img src="https://img.shields.io/badge/Scapy-Network_Analysis-green?style=for-the-badge" alt="Scapy">
+<img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT">
+<img src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20Kali-supported-blue?style=for-the-badge" alt="Platforms">
+</p>
 
 # Network-Call
 
